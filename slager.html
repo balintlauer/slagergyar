@@ -47,6 +47,7 @@ h1{font-size:26px}
 <button class="main" id="reveal" hidden>Mutasd az évet</button>
 <button class="main" id="play">Sláger indítása</button>
 <div class="two" id="sub" hidden><button class="soft" id="pause">Szünet</button><button class="soft" id="skip">Dal kihagyása</button></div>
+<button class="soft" id="hold" hidden>Várj a következővel</button>
 <div class="two"><button class="soft" id="new">Új játék</button><button class="soft" id="set">Beállítások</button></div>
 </div>
 </main>
@@ -55,9 +56,11 @@ dialog{border:0;border-radius:22px;padding:22px;width:min(92vw,440px);background
 dialog h2{font-size:24px;margin-bottom:16px}dialog h3{font-size:17px;margin:14px 0 8px}
 </style>
 <dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t">Beállítások</h2>
+<h3>Hány dalból álljon a pakli?</h3><div class="chips" id="deck"></div>
 <h3>Honnan induljon a dal?</h3><div class="chips" id="from"></div>
 <h3>Mennyi szóljon belőle?</h3><div class="chips" id="sec"></div>
 <h3>Mennyi idő legyen a tippre, ha vége a zenének?</h3><div class="chips" id="ans"></div>
+<h3>A felfedés után mikor induljon a következő sláger?</h3><div class="chips" id="auto"></div>
 <button id="done">Kész</button></dialog>
 <style>
 .a{background:var(--pale)}.a h2,.b h2{font-size:26px;margin-bottom:14px}
@@ -247,14 +250,15 @@ OKzPeFmS8eg|2014|Kelemen Kabátban & Eckü|Maradjatok gyerekek|h
 VIAU2HoxfF4|2015|Children of Distance|Tegnap láttalak|h`.split('\n').map(l=>{const [id,y,a,t,h]=l.split('|');return{id,y:+y,a,t,h:!!h}});
 const $=i=>document.getElementById(i),KEY='hanyas-slager-1';
 const DEC=[[1900,1979,'70-es évekig'],[1980,1989,'80-as'],[1990,1999,'90-es'],[2000,2009,'2000-es'],[2010,2019,'2010-es'],[2020,2099,'2020-as']];
-let note='',over=false,from=0,on=false,tipEnd=0,tipLen=0,pl=null,ready=false,fails=0,timer=0;
-let S={used:[],cur:null,next:null,phase:'start',lang:'all',dec:[0,1,2,3,4,5],own:[],draft:{},app:'ytm',rnd:true,sec:0,ans:15,t:0,nt:0};
+let note='',over=false,from=0,on=false,tipEnd=0,tipLen=0,nextEnd=0,pl=null,ready=false,fails=0,timer=0;
+let S={used:[],cur:null,next:null,phase:'start',lang:'all',dec:[0,1,2,3,4,5],own:[],draft:{},app:'ytm',rnd:true,sec:0,ans:15,deck:0,auto:0,n:0,t:0,nt:0};
 const boot=d=>{
-  try{const o=d&&d.phase?d:JSON.parse(localStorage.getItem(KEY));if(o)S={...S,...o}}catch(e){}
+  try{const o=d&&d.phase?d:JSON.parse(localStorage.getItem(KEY));if(o){S={...S,...o};if(o.n==null)S.n=S.used.length}}catch(e){}
   for(const i of ['f-link','f-art','f-tit','f-year'])$(i).value=S.draft[i]||'';
   if(S.phase==='guess')S.phase='start';prep();draw();
 };
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const full=()=>S.deck>0&&S.n>=S.deck; // n = a pakliból már lejátszott lapok, kihagyott és hibás dal nélkül
 const all=()=>[...DATA,...S.own];
 const find=id=>all().find(s=>s.id===id);
 const fits=s=>(S.lang==='all'||(S.lang==='own'?s.own:S.lang==='hu'?s.h:!s.h&&!s.own))&&S.dec.some(i=>s.y>=DEC[i][0]&&s.y<=DEC[i][1]);
@@ -272,16 +276,19 @@ const draw=()=>{
   $('who').replaceChildren();
   if(r&&c){const b=document.createElement('b');b.textContent=c.t;$('who').append(b,c.a)}
   else $('who').textContent=g?note||'Írjátok le a tippeteket, aztán nézzétek meg az évet.':n?'Papír, toll kézben? Indulhat a zene.':'';
-  if(!n&&!g)$('who').append(' Elfogytak a dalok ebből a válogatásból. Kezdjetek új játékot, vagy válasszatok több évtizedet.');
+  if(full()&&!g){const p=document.createElement('p');p.style.margin='6px 0 0';p.textContent='Vége a paklinak, összesíthetitek a pontokat!';$('who').append(p)}
+  else if(!n&&!g)$('who').append(' Elfogytak a dalok ebből a válogatásból. Kezdjetek új játékot, vagy válasszatok több évtizedet.');
   $('reveal').hidden=!g;$('sub').hidden=!g;
-  $('play').hidden=g||!S.next;$('play').textContent=r?'Következő sláger':'Sláger indítása';
-  $('count').textContent=S.used.length?S.used.length+'. dal':'';
+  $('play').hidden=g||!S.next||full();$('hold').hidden=!nextEnd;$('play').textContent=r?'Következő sláger':'Sláger indítása';
+  $('count').textContent=S.deck?`${S.n} / ${S.deck} dal`:S.n?S.n+'. dal':'';
   $('pool').textContent=`${all().filter(fits).length} dal van a válogatásban, ebből ${n} még nem szólt.`;
   const chip=(t,on,f)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=f;return b};
   $('lang').replaceChildren(...[['all','Minden'],['int','Külföldi'],['hu','Magyar'],['own','Saját']].map(([k,t])=>chip(t,S.lang===k,()=>{S.lang=k;upd()})));
   $('dec').replaceChildren(...DEC.map((d,i)=>chip(d[2],S.dec.includes(i),()=>{const x=S.dec.includes(i)?S.dec.filter(j=>j!==i):[...S.dec,i];if(x.length)S.dec=x;upd()})));
   $('from').replaceChildren(...[[true,'Véletlen pontról'],[false,'Az elejéről']].map(([k,t])=>chip(t,S.rnd===k,()=>{S.rnd=k;upd()})));
   $('sec').replaceChildren(...[10,15,20,30,45,60,0].map(n=>chip(n?n+' mp':'Teljes dal',S.sec===n,()=>{S.sec=n;upd()})));
+  $('deck').replaceChildren(...[10,20,30,50,0].map(n=>chip(n?String(n):`Mind (${all().length})`,S.deck===n,()=>{S.deck=n;if(full())nextEnd=0;upd()})));
+  $('auto').replaceChildren(...[5,10,15,20,30,60,0].map(n=>chip(n?n+' mp':'Kézzel indítjuk',S.auto===n,()=>{S.auto=n;if(!n)nextEnd=0;upd()})));
   $('ans').replaceChildren(...[5,10,15,20,30,60,0].map(n=>chip(n?n+' mp':'Nincs időkorlát',S.ans===n,()=>{S.ans=n;upd()})));
   $('own').replaceChildren(...S.own.map(s=>{const li=document.createElement('li'),sp=document.createElement('span'),b=document.createElement('button');
     sp.textContent=`${s.a}: ${s.t} (${s.y})`;b.textContent='Törlés';b.onclick=()=>{S.own=S.own.filter(o=>o.id!==s.id);if(S.cur===s.id){S.cur=null;S.phase='start'}upd()};li.append(sp,b);return li}));
@@ -291,23 +298,28 @@ const upd=()=>{prep();save();draw()};
 const end=()=>{over=true;$('pause').textContent='Részlet újra';if(S.phase!=='guess')return;
   if(S.ans){tipLen=S.ans;tipEnd=Date.now()+tipLen*1000}
   tell('Vége a zenének. Írjátok le a tippeteket.')};
-const reveal=()=>{tipEnd=0;S.phase='show';upd()};
-const clock=(l,left,len)=>{$('clock').className='clock'+(l?' on':'')+(tipEnd?' tip':'');if(!l)return;
+const reveal=()=>{tipEnd=0;S.phase='show';upd();if(S.auto&&S.next&&!full()){nextLen=S.auto;nextEnd=Date.now()+nextLen*1000;draw()}};
+let nextLen=1;
+const clock=(l,left,len)=>{$('clock').className='clock'+(l?' on':'')+(tipEnd||nextEnd?' tip':'');if(!l)return;
   const n=Math.max(0,Math.ceil(left));$('c-l').textContent=l;$('c-n').textContent=n>99?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):n;
   $('c-b').style.width=Math.max(0,Math.min(100,left/len*100))+'%'};
 setInterval(()=>{
   const now=ready&&on?pl.getCurrentTime():from,len=S.sec||(ready&&on?pl.getDuration()-from:0),left=from+len-now;
   if(ready&&on&&!over&&S.sec&&S.cur&&pl.getPlayerState()===1&&left<=0){end();pl.pauseVideo()}
   if(tipEnd&&Date.now()>=tipEnd)reveal();
-  if(S.phase!=='guess')clock('');
+  if(nextEnd&&$('dlg').open)nextEnd+=200; // nyitott beállításoknál nem indul új dal
+  if(nextEnd&&Date.now()>=nextEnd){fails=0;start(true);return}
+  if(nextEnd)clock('Következő sláger',(nextEnd-Date.now())/1000,nextLen);
+  else if(S.phase!=='guess')clock('');
   else if(tipEnd)clock('Tippelésre maradt',(tipEnd-Date.now())/1000,tipLen);
   else if(!over&&len>0)clock('Zenéből hátravan',left,len);
   else clock('')},200);
 const tell=x=>{note=x;draw()};
-const start=()=>{
+const start=card=>{
+  nextEnd=0;
   if(!ready){S.phase='start';draw();$('who').textContent='A lejátszó még töltődik. Ellenőrizd az internetet, és próbáld újra.';return}
   const id=S.next;if(!id)return upd();
-  S.cur=id;S.t=S.nt;S.used.push(id);S.phase='guess';S.next=null;note='';upd();
+  S.cur=id;S.t=S.nt;S.used.push(id);if(card)S.n++;S.phase='guess';S.next=null;note='';upd();
   $('pause').textContent='Szünet';
   over=on=false;tipEnd=0;from=S.rnd?Math.min(S.t,130-S.sec):0;
   pl.loadVideoById({videoId:id,startSeconds:from});
@@ -317,17 +329,18 @@ const onErr=e=>{clearTimeout(timer);
   if(e.data===153||location.protocol==='file:')return tell('A YouTube csak webszerverről engedi a lejátszást. Tedd fel ezt a fájlt egy tárhelyre, és onnan nyisd meg.');
   if(S.phase!=='guess')return;
   if(++fails>5)return tell('Több dal sem indult el egymás után. Ellenőrizd az internetet, vagy hagyd ki ezt a dalt.');
-  start()};
+  start(false)};
 window.onYouTubeIframeAPIReady=()=>{pl=new YT.Player('pl',{width:'100%',height:'300',playerVars:{playsinline:1,rel:0},events:{onReady:()=>ready=true,onError:onErr,
   onStateChange:e=>{if(e.data===1){fails=0;clearTimeout(timer);if(note)tell('')}if(e.data===0)end();if(e.data===1){over=false;on=true;tipEnd=0}$('pause').textContent=over?'Részlet újra':e.data===2?'Folytatás':'Szünet'}}})};
-$('play').onclick=()=>{fails=0;start()};
+$('play').onclick=()=>{fails=0;start(true)};
 $('pause').onclick=()=>{if(!ready)return;if(over){over=false;pl.seekTo(from,true);return pl.playVideo()}pl.getPlayerState()===2?pl.playVideo():pl.pauseVideo()};
 $('reveal').onclick=reveal;
-$('skip').onclick=()=>{tipEnd=0;if(ready)pl.stopVideo();clearTimeout(timer);S.cur=null;S.phase='start';upd()};
+$('hold').onclick=()=>{nextEnd=0;draw()};
+$('skip').onclick=()=>{S.n=Math.max(0,S.n-1);tipEnd=0;if(ready)pl.stopVideo();clearTimeout(timer);S.cur=null;S.phase='start';upd()};
 const calm=()=>{$('new').textContent='Új játék';clearTimeout(sure);sure=0};let sure=0;
 $('new').onclick=()=>{
-  if(S.used.length&&!sure){$('new').textContent='Biztosan újrakezded?';sure=setTimeout(calm,4000);return}
-  calm();tipEnd=0;if(ready)pl.stopVideo();clearTimeout(timer);note='';S.used=[];S.cur=null;S.next=null;S.phase='start';upd()};
+  if(S.used.length&&!sure&&!full()){$('new').textContent='Biztosan újrakezded?';sure=setTimeout(calm,4000);return}
+  calm();tipEnd=nextEnd=0;S.n=0;if(ready)pl.stopVideo();clearTimeout(timer);note='';S.used=[];S.cur=null;S.next=null;S.phase='start';upd()};
 $('set').onclick=()=>$('dlg').showModal();
 $('done').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
