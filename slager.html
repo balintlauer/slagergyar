@@ -28,6 +28,7 @@ h1{font-size:26px}
 .show .lab{background:#fff;inset:17%}
 #who{min-height:78px}#who b{display:block;font-size:23px;line-height:1.2}
 .acts{display:grid;gap:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;gap:8px}.row button{flex:1;padding:8px;line-height:1.15}
 .main{background:var(--teal);color:#fff;min-height:68px;font-size:21px}
 .soft{background:#ffb37f;color:var(--ink);font-size:16px;min-height:48px}
 </style>
@@ -46,19 +47,20 @@ h1{font-size:26px}
 <div class="acts">
 <button class="main" id="reveal" hidden>Mutasd az évet</button>
 <button class="main" id="play">Sláger indítása</button>
-<div class="two" id="sub" hidden><button class="soft" id="pause">Szünet</button><button class="soft" id="skip">Dal kihagyása</button></div>
-<button class="soft" id="hold" hidden>Várj a következővel</button>
+<div class="row"><button class="soft" id="pause">Szünet</button><button class="soft" id="skip">Dal kihagyása</button><button class="soft" id="whole" hidden>Teljes dal</button><button class="soft" id="hold" hidden>Várj a következővel</button></div>
 <div class="two"><button class="soft" id="new">Új játék</button><button class="soft" id="set">Beállítások</button></div>
 </div>
 </main>
 <style>
 dialog{border:0;border-radius:22px;padding:22px;width:min(92vw,440px);background:var(--pale);color:var(--ink)}dialog::backdrop{background:#25101fb3}
+.num{display:flex;align-items:center;gap:8px}.num input{width:90px;min-height:44px;padding:8px 10px;border:2px solid var(--teal);border-radius:12px;font:600 17px Outfit,system-ui,sans-serif;background:#fff;color:var(--ink)}
 dialog h2{font-size:24px;margin-bottom:16px}dialog h3{font-size:17px;margin:14px 0 8px}
 </style>
 <dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t">Beállítások</h2>
 <h3>Hány dalból álljon a pakli?</h3><div class="chips" id="deck"></div>
 <h3>Honnan induljon a dal?</h3><div class="chips" id="from"></div>
 <h3>Mennyi szóljon belőle?</h3><div class="chips" id="sec"></div>
+<label class="num">Vagy írd be: <input id="sec-n" type="number" inputmode="numeric" min="3" max="300" placeholder="pl. 25"> másodperc</label>
 <h3>Mennyi idő legyen a tippre, ha vége a zenének?</h3><div class="chips" id="ans"></div>
 <h3>A felfedés után mikor induljon a következő sláger?</h3><div class="chips" id="auto"></div>
 <button id="done">Kész</button></dialog>
@@ -250,7 +252,7 @@ OKzPeFmS8eg|2014|Kelemen Kabátban & Eckü|Maradjatok gyerekek|h
 VIAU2HoxfF4|2015|Children of Distance|Tegnap láttalak|h`.split('\n').map(l=>{const [id,y,a,t,h]=l.split('|');return{id,y:+y,a,t,h:!!h}});
 const $=i=>document.getElementById(i),KEY='hanyas-slager-1';
 const DEC=[[1900,1979,'70-es évekig'],[1980,1989,'80-as'],[1990,1999,'90-es'],[2000,2009,'2000-es'],[2010,2019,'2010-es'],[2020,2099,'2020-as']];
-let note='',over=false,from=0,on=false,tipEnd=0,tipLen=0,nextEnd=0,pl=null,ready=false,fails=0,timer=0;
+let note='',over=false,from=0,on=false,tipEnd=0,tipLen=0,nextEnd=0,lim=0,pl=null,ready=false,fails=0,timer=0;
 let S={used:[],cur:null,next:null,phase:'start',lang:'all',dec:[0,1,2,3,4,5],own:[],draft:{},app:'ytm',rnd:true,sec:0,ans:15,deck:0,auto:0,n:0,t:0,nt:0};
 const boot=d=>{
   try{const o=d&&d.phase?d:JSON.parse(localStorage.getItem(KEY));if(o){S={...S,...o};if(o.n==null)S.n=S.used.length}}catch(e){}
@@ -278,7 +280,7 @@ const draw=()=>{
   else $('who').textContent=g?note||'Írjátok le a tippeteket, aztán nézzétek meg az évet.':n?'Papír, toll kézben? Indulhat a zene.':'';
   if(full()&&!g){const p=document.createElement('p');p.style.margin='6px 0 0';p.textContent='Vége a paklinak, összesíthetitek a pontokat!';$('who').append(p)}
   else if(!n&&!g)$('who').append(' Elfogytak a dalok ebből a válogatásból. Kezdjetek új játékot, vagy válasszatok több évtizedet.');
-  $('reveal').hidden=!g;$('sub').hidden=!g;
+  $('reveal').hidden=!g;$('pause').hidden=$('skip').hidden=!g;$('whole').hidden=!(lim&&c&&(g||r));
   $('play').hidden=g||!S.next||full();$('hold').hidden=!nextEnd;$('play').textContent=r?'Következő sláger':'Sláger indítása';
   $('count').textContent=S.deck?`${S.n} / ${S.deck} dal`:S.n?S.n+'. dal':'';
   $('pool').textContent=`${all().filter(fits).length} dal van a válogatásban, ebből ${n} még nem szólt.`;
@@ -286,7 +288,8 @@ const draw=()=>{
   $('lang').replaceChildren(...[['all','Minden'],['int','Külföldi'],['hu','Magyar'],['own','Saját']].map(([k,t])=>chip(t,S.lang===k,()=>{S.lang=k;upd()})));
   $('dec').replaceChildren(...DEC.map((d,i)=>chip(d[2],S.dec.includes(i),()=>{const x=S.dec.includes(i)?S.dec.filter(j=>j!==i):[...S.dec,i];if(x.length)S.dec=x;upd()})));
   $('from').replaceChildren(...[[true,'Véletlen pontról'],[false,'Az elejéről']].map(([k,t])=>chip(t,S.rnd===k,()=>{S.rnd=k;upd()})));
-  $('sec').replaceChildren(...[10,15,20,30,45,60,0].map(n=>chip(n?n+' mp':'Teljes dal',S.sec===n,()=>{S.sec=n;upd()})));
+  $('sec').replaceChildren(...[10,15,20,30,45,60,0].map(n=>chip(n?n+' mp':'Teljes dal',S.sec===n,()=>{setSec(n)})));
+  if(document.activeElement!==$('sec-n'))$('sec-n').value=S.sec||'';
   $('deck').replaceChildren(...[10,20,30,50,0].map(n=>chip(n?String(n):`Mind (${all().length})`,S.deck===n,()=>{S.deck=n;if(full())nextEnd=0;upd()})));
   $('auto').replaceChildren(...[5,10,15,20,30,60,0].map(n=>chip(n?n+' mp':'Kézzel indítjuk',S.auto===n,()=>{S.auto=n;if(!n)nextEnd=0;upd()})));
   $('ans').replaceChildren(...[5,10,15,20,30,60,0].map(n=>chip(n?n+' mp':'Nincs időkorlát',S.ans===n,()=>{S.ans=n;upd()})));
@@ -304,8 +307,8 @@ const clock=(l,left,len)=>{$('clock').className='clock'+(l?' on':'')+(tipEnd||ne
   const n=Math.max(0,Math.ceil(left));$('c-l').textContent=l;$('c-n').textContent=n>99?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):n;
   $('c-b').style.width=Math.max(0,Math.min(100,left/len*100))+'%'};
 setInterval(()=>{
-  const now=ready&&on?pl.getCurrentTime():from,len=S.sec||(ready&&on?pl.getDuration()-from:0),left=from+len-now;
-  if(ready&&on&&!over&&S.sec&&S.cur&&pl.getPlayerState()===1&&left<=0){end();pl.pauseVideo()}
+  const now=ready&&on?pl.getCurrentTime():from,rest=ready&&on?pl.getDuration()-from:0,len=lim&&rest>0?Math.min(lim,rest):lim||rest,left=from+len-now;
+  if(ready&&on&&!over&&lim&&S.cur&&pl.getPlayerState()===1&&left<=0){end();pl.pauseVideo()}
   if(tipEnd&&Date.now()>=tipEnd)reveal();
   if(nextEnd&&$('dlg').open)nextEnd+=200; // nyitott beállításoknál nem indul új dal
   if(nextEnd&&Date.now()>=nextEnd){fails=0;start(true);return}
@@ -315,13 +318,18 @@ setInterval(()=>{
   else if(!over&&len>0)clock('Zenéből hátravan',left,len);
   else clock('')},200);
 const tell=x=>{note=x;draw()};
+// lim = az éppen szóló dalra érvényes korlát (0: teljes dal), S.sec = az állandó beállítás
+const setSec=n=>{S.sec=n;if(S.cur&&on)lim=n;upd()};
+$('sec-n').oninput=e=>{const n=Math.floor(+e.target.value);if(n>=3&&n<=300)setSec(n)};
+$('sec-n').onblur=()=>draw();
+$('whole').onclick=()=>{lim=0;nextEnd=0;note='';if(over){over=false;tipEnd=0;if(ready)pl.playVideo()}draw()};
 const start=card=>{
   nextEnd=0;
   if(!ready){S.phase='start';draw();$('who').textContent='A lejátszó még töltődik. Ellenőrizd az internetet, és próbáld újra.';return}
   const id=S.next;if(!id)return upd();
   S.cur=id;S.t=S.nt;S.used.push(id);if(card)S.n++;S.phase='guess';S.next=null;note='';upd();
   $('pause').textContent='Szünet';
-  over=on=false;tipEnd=0;from=S.rnd?Math.min(S.t,130-S.sec):0;
+  over=on=false;tipEnd=0;lim=S.sec;from=S.rnd?Math.max(0,Math.min(S.t,130-S.sec)):0;draw();
   pl.loadVideoById({videoId:id,startSeconds:from});
   clearTimeout(timer);timer=setTimeout(()=>{if(S.phase==='guess'&&![1,3].includes(pl.getPlayerState()))tell('A telefon nem engedte magától elindulni. Görgess a lap aljára, és a lejátszón nyomd meg az indítást.')},5000)};
 // 100, 101, 150: a dal törölt vagy nem ágyazható be, ezért másikat indítunk. 153: a lap nem webszerverről fut.
