@@ -45,7 +45,7 @@ h1{font-size:26px}
 <div class="disc" id="disc"><div class="wax"></div><div class="lab"><span class="yr" id="yr">?</span></div></div>
 <div id="who" aria-live="polite"></div>
 <style>
-#live:empty{display:none}#live{text-align:left}#live>p{margin:0 0 6px;font-weight:600;text-align:center}
+body.fin .disc,body.fin #clock{display:none}body.fin main{display:flex!important;flex-direction:column;justify-content:flex-start;max-width:760px!important;margin-inline:auto}body.fin main>*{width:100%;align-self:auto}body.fin #who{min-height:0;font:400 clamp(28px,7vw,44px)/1.2 "Dela Gothic One",Outfit,sans-serif}body.fin .tb{font-size:clamp(16px,2.2vw,20px)}#live:empty{display:none}#live{text-align:left}#live>p{margin:0 0 6px;font-weight:600;text-align:center}
 .tb{width:100%;border-collapse:collapse;background:var(--pale);color:var(--ink);border-radius:14px;overflow:hidden;font-size:16px;margin:0 0 12px}
 .tb caption{font-weight:700;text-align:left;padding:4px 2px}.tb th{font-size:14px;font-weight:600;text-align:right;padding:8px 8px 2px}.tb td{padding:7px 8px;text-align:right;border-top:1px solid #25101f22;font-variant-numeric:tabular-nums}
 .tb th:first-child,.tb td:first-child{text-align:left;overflow-wrap:anywhere}.tb tr.me td{background:#ffd08f}.tb td.pt{font-weight:700}
@@ -55,6 +55,7 @@ h1{font-size:26px}
 <div class="acts">
 <button class="main" id="reveal" hidden>Mutasd az évet</button>
 <button class="main" id="play">Sláger indítása</button>
+<button class="main" id="fin" hidden>Végeredmény</button>
 <div class="row"><button class="soft" id="pause">Szünet</button><button class="soft" id="skip">Dal kihagyása</button><button class="soft" id="whole" hidden>Teljes dal</button><button class="soft" id="hold" hidden>Várj a következővel</button></div>
 <div class="row"><button class="soft" id="new">Új játék</button><button class="soft" id="net">Közös játék</button><button class="soft" id="set">Beállítások</button></div>
 </div>
@@ -652,6 +653,7 @@ const boot=d=>{
 };
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const full=()=>S.deck>0&&S.n>=S.deck; // n = a pakliból már lejátszott lapok, kihagyott és hibás dal nélkül
+const done=()=>full()||!S.next; // nincs több dal ebben a játékban
 const all=()=>[...DATA,...S.own];
 const find=id=>all().find(s=>s.id===id)||(KEEP&&KEEP.id===id?KEEP:undefined);
 const fits=s=>(S.lang==='mix'||(S.lang==='own'?s.own||s.p:!s.m&&(S.lang==='all'||(S.lang==='hu'?s.h:!s.h&&!s.own))))&&S.dec.some(i=>s.y>=DEC[i][0]&&s.y<=DEC[i][1]);
@@ -669,16 +671,17 @@ const prep=()=>{const l=avail();if(l.some(s=>s.id===S.next)){if(!S.nt)roll();ret
 // t = kezdőpont másodpercben; a pakli legrövidebb dala 2:15, ezért 20 és 90 mp között sorsolunk.
 const roll=()=>S.nt=20+Math.floor(Math.random()*71);
 const draw=()=>{
-  const g=S.phase==='guess',r=S.phase==='show',c=find(S.cur),n=left().length,a=avail().length;
+  const g=S.phase==='guess',r=S.phase==='show',e=S.phase==='end',c=find(S.cur),n=left().length,a=avail().length;
+  document.body.classList.toggle('fin',e);
   $('disc').className='disc'+(g?' spin':r?' show':'');
   $('yr').textContent=r&&c?c.y:'?';
   $('who').replaceChildren();
   if(r&&c){const b=document.createElement('b');b.textContent=c.t;$('who').append(b,c.a)}
-  else $('who').textContent=g?note||(S.room?'Írjátok be a tippeteket a telefonotokon.':'Írjátok le a tippeteket, aztán nézzétek meg az évet.'):a?(S.room?'Mindenki belépett? Indulhat a zene.':'Papír, toll kézben? Indulhat a zene.'):'';
-  if(full()&&!g){const p=document.createElement('p');p.style.margin='6px 0 0';p.textContent=S.room?'Vége a paklinak!':'Vége a paklinak, összesíthetitek a pontokat!';$('who').append(p)}
-  else if(!a&&!g)$('who').append(' Elfogytak a dalok ebből a válogatásból. Kezdjetek új játékot, vagy válasszatok több évtizedet.');
+  else $('who').textContent=e?'':g?note||(S.room?'Írjátok be a tippeteket a telefonotokon.':'Írjátok le a tippeteket, aztán nézzétek meg az évet.'):a?(S.room?'Mindenki belépett? Indulhat a zene.':'Papír, toll kézben? Indulhat a zene.'):'';
+  if(full()&&!g){const p=document.createElement('p');p.style.margin='6px 0 0';p.textContent=S.room?(e?'Vége a játéknak!':'Ez volt az utolsó dal!'):'Vége a paklinak, összesíthetitek a pontokat!';$('who').append(p)}
+  else if(!a&&!g&&!e)$('who').append(' Elfogytak a dalok ebből a válogatásból. Kezdjetek új játékot, vagy válasszatok több évtizedet.');
   $('reveal').hidden=!g;$('pause').hidden=$('skip').hidden=!g;$('whole').hidden=!(lim&&c&&(g||r));
-  $('play').hidden=g||!S.next||full();$('hold').hidden=!nextEnd;$('play').textContent=r?'Következő sláger':'Sláger indítása';
+  $('play').hidden=g||!S.next||full();$('hold').hidden=!nextEnd;$('hold').textContent=done()?'Várj a végeredménnyel':'Várj a következővel';host.fin();$('play').textContent=r?'Következő sláger':'Sláger indítása';
   $('count').textContent=S.deck?`${S.n} / ${S.deck} dal`:S.n?S.n+'. dal':'';
   $('pool').textContent=`${all().filter(fits).length} dal van a válogatásban, ebből ${n} még nem szólt.`;
   const chip=(t,on,f)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=f;return b};
@@ -687,7 +690,7 @@ const draw=()=>{
   $('from').replaceChildren(...[[true,'Véletlen pontról'],[false,'Az elejéről']].map(([k,t])=>chip(t,S.rnd===k,()=>{S.rnd=k;upd()})));
   $('sec').replaceChildren(...[10,15,20,30,45,60,0].map(n=>chip(n?n+' mp':'Teljes dal',S.sec===n,()=>{setSec(n)})));
   if(document.activeElement!==$('sec-n'))$('sec-n').value=S.sec||'';
-  $('deck').replaceChildren(...[10,20,30,50,0].map(n=>chip(n?String(n):`Mind (${all().filter(fits).length})`,S.deck===n,()=>{S.deck=n;if(full())nextEnd=0;upd()})));
+  $('deck').replaceChildren(...[10,20,30,50,0].map(n=>chip(n?String(n):`Mind (${all().filter(fits).length})`,S.deck===n,()=>{S.deck=n;if(full()&&!S.room)nextEnd=0;upd()})));
   $('auto').replaceChildren(...[5,10,15,20,30,60,0].map(n=>chip(n?n+' mp':'Kézzel indítjuk',S.auto===n,()=>{S.auto=n;if(!n)nextEnd=0;upd()})));
   $('ans').replaceChildren(...[5,10,15,20,30,60,0].map(n=>chip(n?n+' mp':'Nincs időkorlát',S.ans===n,()=>{S.ans=n;upd()})));
   const same=p=>JSON.stringify([S.tiers,S.sp])===JSON.stringify([p[1],p[2]]);
@@ -718,7 +721,9 @@ const upd=()=>{prep();save();draw()};
 const end=()=>{over=true;$('pause').textContent='Részlet újra';if(S.phase!=='guess')return;
   if(S.ans){tipLen=S.ans;tipEnd=Date.now()+tipLen*1000}
   tell(S.room?'Vége a zenének. Küldjétek el a tippeteket.':'Vége a zenének. Írjátok le a tippeteket.');net.tip();host.all()};
-const reveal=()=>{if(S.phase!=='guess')return;tipEnd=0;S.phase='show';upd();net.publish(find(S.cur));if(S.auto&&S.next&&!full()){nextLen=S.auto;nextEnd=Date.now()+nextLen*1000;draw()}};
+const reveal=()=>{if(S.phase!=='guess')return;tipEnd=0;S.phase='show';upd();net.publish(find(S.cur));if(S.auto&&(!done()||S.room&&room)){nextLen=S.auto;nextEnd=Date.now()+nextLen*1000;draw()}};
+// Közös játékban az utolsó dal statisztikája után külön képernyő a végeredmény.
+const finish=()=>{nextEnd=0;note='';S.phase='end';upd();net.end();host.draw()};
 let nextLen=1;
 const clock=(l,left,len)=>{$('clock').className='clock'+(l?' on':'')+(tipEnd||nextEnd?' tip':'');if(!l)return;
   const n=Math.max(0,Math.ceil(left));$('c-l').textContent=l;$('c-n').textContent=n>99?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):n;
@@ -728,8 +733,8 @@ setInterval(()=>{
   if(ready&&on&&!over&&lim&&S.cur&&pl.getPlayerState()===1&&left<=0){end();pl.pauseVideo()}
   if(tipEnd&&Date.now()>=tipEnd)reveal();
   if(nextEnd&&($('dlg').open||$('nd').open||$('newd').open))nextEnd+=200; // nyitott beállításoknál nem indul új dal
-  if(nextEnd&&Date.now()>=nextEnd){fails=0;start(true);return}
-  if(nextEnd)clock('Következő sláger',(nextEnd-Date.now())/1000,nextLen);
+  if(nextEnd&&Date.now()>=nextEnd){if(done())finish();else{fails=0;start(true)}return}
+  if(nextEnd)clock(done()?'Végeredmény':'Következő sláger',(nextEnd-Date.now())/1000,nextLen);
   else if(S.phase!=='guess')clock('');
   else if(tipEnd)clock('Tippelésre maradt',(tipEnd-Date.now())/1000,tipLen);
   else if(!over&&len>0)clock('Zenéből hátravan',left,len);
@@ -761,6 +766,7 @@ window.onYouTubeIframeAPIReady=()=>{pl=new YT.Player('pl',{width:'100%',height:'
 $('play').onclick=()=>{fails=0;start(true)};
 $('pause').onclick=()=>{if(!ready)return;if(over){over=false;pl.seekTo(from,true);return pl.playVideo()}pl.getPlayerState()===2?pl.playVideo():pl.pauseVideo()};
 $('reveal').onclick=()=>reveal();
+$('fin').onclick=()=>finish();
 $('hold').onclick=()=>{nextEnd=0;draw()};
 $('skip').onclick=()=>{S.n=Math.max(0,S.n-1);tipEnd=0;if(ready)pl.stopVideo();clearTimeout(timer);S.cur=null;S.phase='start';upd();net.wait()};
 const fresh=()=>{$('newd').close();tipEnd=nextEnd=0;S.n=0;if(ready)pl.stopVideo();clearTimeout(timer);note='';S.used=[];S.cur=null;S.next=null;S.phase='start';upd()};
@@ -870,7 +876,7 @@ const host={
       save();host.listen();draw();
     }catch(e){bad(e)}$('n-go').disabled=false;host.draw()},
   async back(){ // frissítés után visszalép a saját szobájába
-    try{await connect();if((await db.ref('rooms/'+S.room+'/host').get()).val()!==uid)throw 0;host.listen();put({phase:'wait'})}
+    try{await connect();if((await db.ref('rooms/'+S.room+'/host').get()).val()!==uid)throw 0;host.listen();put({phase:S.phase==='end'?'end':'wait'})}
     catch(e){if(e===0){S.room='';save();draw()}else bad(e)}host.draw()},
   listen(){room=db.ref('rooms/'+S.room);$('n-msg').textContent='';
     room.child('players').on('value',s=>{P=s.val()||{};host.draw();host.all()},bad);
@@ -878,7 +884,9 @@ const host={
   async close(){const q=room;if(q){q.child('players').off();q.child('res').off();tipRef&&tipRef.off();room=null;await q.remove().catch(()=>{})}
     S.room='';P={};R={};tips={};save();draw();host.draw()},
   all(){const o=Object.keys(P).filter(u=>P[u].on);if(S.phase==='guess'&&begun&&over&&o.length&&o.every(u=>tips[u]))reveal()},
+  fin(){$('fin').hidden=!(S.room&&room&&done()&&['show','start'].includes(S.phase)&&(k?R[k]:Object.keys(R).length))},
   draw(){
+    host.fin();
     const r=S.room&&room,names=b=>Object.entries(P).map(([u,p])=>el('span',p.name,(b&&tips[u]?'ok':'')+(p.on?'':' off')));
     $('n-room').hidden=$('n-close').hidden=!r;$('n-go').textContent=r?'Kész, játsszunk':'Szoba nyitása';
     $('net').textContent=r?`Szoba: ${S.room} (${Object.keys(P).length}\u00a0fő)`:'Közös játék';
@@ -887,9 +895,10 @@ const host={
       (window.qrcode?Promise.resolve():lib('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js')).then(()=>{const q=qrcode(0,'M');q.addData(host.url());q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:2})}).catch(()=>{})}
     $('n-code').textContent=S.room;$('n-url').textContent=host.url();
     $('n-list').replaceChildren(...(Object.keys(P).length?names():[el('p','Még senki nem lépett be.')]));
-    const q=R[k],L=$('live'),done=full()||!S.next;
+    const q=R[k],L=$('live');
     if(S.phase==='guess'){const d=el('div',null,'names');d.append(...names(true));L.replaceChildren(el('p',`${Object.keys(tips).length} / ${Object.keys(P).length} tipp érkezett`),d)}
-    else if(S.phase==='show'&&q)L.replaceChildren(...(done?[stats()]:[]),last(q));
+    else if(S.phase==='end')L.replaceChildren(stats());
+    else if(S.phase==='show'&&q)L.replaceChildren(last(q));
     else{const d=el('div',null,'names');d.append(...names());L.replaceChildren(d)}}};
 const net={
   round(){if(!room)return;k='r'+Date.now();begun=false;tips={};tipRef&&tipRef.off();tipRef=room.child('tips/'+k);
@@ -898,12 +907,13 @@ const net={
   playing(){if(!room||S.phase!=='guess')return;if(!begun){begun=true;put({phase:'play',at:TS(),end:null})}else if(phase!=='play')put({phase:'play',end:null})},
   tip(){if(room)put({phase:'tip',end:S.ans?now()+S.ans*1000:null})},
   wait(){if(!room)return;k='';tips={};put({phase:'wait',k:''});host.draw()},
+  end(){if(room)put({phase:'end'})},
   reset(){if(!room)return;k='';tips={};R={};room.update({res:null,tips:null,state:{phase:'lobby'}}).catch(bad);host.draw()},
   async publish(c){if(!room||!c)return;const kk=k,q=room,ref=tipRef,max=((S.sec||45)+(S.ans||15))*1000;
     try{await put({phase:'close'}); // innentől a szabályok nem fogadnak több tippet
       const t=(await ref.get()).val()||{},at=(await q.child('state/at').get()).val(),g={};
       for(const u in t){const ms=Math.max(0,t[u].at-(at||t[u].at)),y=t[u].y;g[u]={y,ms,p:points(Math.abs(y-c.y),ms,max)}}
-      const o={['res/'+kk]:{i:now(),y:c.y,t:c.t,a:c.a,g}};if(k===kk)o['state/phase']=full()||!S.next?'end':'show';
+      const o={['res/'+kk]:{i:now(),y:c.y,t:c.t,a:c.a,g}};if(k===kk&&S.phase==='show'){o['state/phase']='show';o['state/last']=done()}
       await q.update(o);host.draw()}catch(e){bad(e)}}};
 $('net').onclick=()=>{host.draw();$('nd').showModal()};
 $('n-go').onclick=()=>S.room&&room?$('nd').close():host.open();
@@ -928,11 +938,12 @@ const join=async(code,name)=>{
       gdraw()});
   }catch(e){$('g-msg').textContent=why(e)}};
 const gdraw=()=>{
-  const p=T.phase,open=(p==='play'||p==='tip')&&!mine,q=R[T.k],show=(p==='show'||p==='end')&&q;
+  const p=T.phase,open=(p==='play'||p==='tip')&&!mine,q=R[T.k],show=p==='show'&&q;
   $('g-join').hidden=!!G;$('g-tip').hidden=!open;$('g-st').hidden=!G;if(!G)return;
   $('g-n').textContent=T.n?T.deck?`${T.n} / ${T.deck} dal`:T.n+'. dal':'';
   let b='',x='';
-  if(show){const m=q.g&&q.g[uid],d=m&&Math.abs(m.y-q.y);b=String(q.y);x=`${q.t}\n${q.a}\n`+(m?(d?`${d} évet tévedtél`:'Telitalálat!')+`, ${sec(m.ms)} mp alatt. ${m.p?'+'+m.p:'0'} pont`:'Erre a dalra nem tippeltél.')}
+  if(show){const m=q.g&&q.g[uid],d=m&&Math.abs(m.y-q.y);b=String(q.y);x=`${q.t}\n${q.a}\n`+(m?(d?`${d} évet tévedtél`:'Telitalálat!')+`, ${sec(m.ms)} mp alatt. ${m.p?'+'+m.p:'0'} pont`:'Erre a dalra nem tippeltél.')+(T.last?'\nEz volt az utolsó dal, mindjárt jön a végeredmény.':'')}
+  else if(p==='end'){const i=rank().findIndex(z=>z.id===uid);b='Vége a játéknak!';x=i<0?'':`${i+1}. helyen végeztél.`}
   else if(mine){b=String(mine);x='Elküldtük a tipped. Várjuk a többieket.'}
   else if(p==='play')b='Szól a zene!';
   else if(p==='tip')b='Tippelj!';
@@ -940,7 +951,7 @@ const gdraw=()=>{
   else if(p==='load')b='Figyelj!';
   else{b='Bent vagy!';x='Mindjárt indul a következő sláger.'}
   $('g-big').textContent=b;$('g-txt').textContent=x;
-  $('g-tab').replaceChildren(...(show?[...(p==='end'?[stats()]:[]),last(q)]:[]))};
+  $('g-tab').replaceChildren(...(show?[last(q)]:p==='end'?[stats()]:[]))};
 $('g-join').onsubmit=e=>{e.preventDefault();const c=$('g-code').value.trim(),n=$('g-nick').value.trim();
   if(!/^\d{4}$/.test(c))return $('g-msg').textContent='A szobakód négy számjegy.';if(!n)return $('g-msg').textContent='Írj be egy becenevet.';awake();join(c,n)};
 $('g-tip').onsubmit=async e=>{e.preventDefault();const y=+$('g-y').value,c=gk;
