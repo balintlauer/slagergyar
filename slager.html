@@ -93,6 +93,11 @@ dialog h2{font-size:24px;margin-bottom:16px}dialog h3{font-size:17px;margin:14px
 <button class="soft" id="t-add" type="button">Új sáv hozzáadása</button>
 <label class="num tier" style="margin-top:12px"><span style="white-space:normal">Gyorsasági pluszpont, legfeljebb</span><input id="sp" type="number" inputmode="numeric" min="0" max="10000"> pont</label>
 <p id="sp-t" style="margin:6px 0 16px;font-size:15px"></p>
+<h3>Dalok Google-táblázatból</h3>
+<label for="sh" style="font-size:15px">A megosztott táblázat linkje. Üresen hagyva a beépített lista szól.</label>
+<div class="num" style="margin:6px 0"><input id="sh" type="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…" style="width:100%;flex:1;min-width:0"></div>
+<button class="soft" id="sh-b" type="button">Táblázat frissítése</button>
+<p id="sh-t" role="status" style="margin:8px 0 16px;font-size:15px;min-height:6em"></p>
 <button id="done">Kész</button></dialog>
 <style>
 #nd p{margin:0 0 10px}#qr{width:min(100%,250px);margin:0 auto 10px;background:#fff;border-radius:14px;padding:10px}#qr:empty{display:none}#qr svg{display:block;width:100%;height:auto}
@@ -148,7 +153,7 @@ dialog h2{font-size:24px;margin-bottom:16px}dialog h3{font-size:17px;margin:14px
 <script>
 {
 // azonosító|év|előadó|cím|h = magyar. Az év az első megjelenés éve.
-const DATA=`N4bFqW_eu2I|1964|The Animals|House of the Rising Sun
+let DATA=`N4bFqW_eu2I|1964|The Animals|House of the Rising Sun
 dTd2ylacYNU|1961|Ben E. King|Stand By Me
 EioLvE4R0l8|1961|The Marvelettes|Please Mr. Postman
 dN3GbF9Bx6E|1965|The Mamas & The Papas|California Dreamin'
@@ -161,7 +166,7 @@ x194HbAI-og|1971|America|A Horse with No Name
 fJ9rUzIMcZQ|1975|Queen|Bohemian Rhapsody
 XpqqjU7u5Yc|1977|Bee Gees|How Deep Is Your Love
 I_izvAbhExY|1977|Bee Gees|Stayin' Alive
--ihs-vT9T3Q|1977|Bee Gees|Night Fever
+-ihs-vT9T3Q|1977|Bee Gees|Night Fever|n
 Y3ywicffOj4|1977|Fleetwood Mac|Dreams
 xwTPvcPYaOo|1977|Fleetwood Mac|The Chain
 -tJYN-eG1zk|1977|Queen|We Will Rock You
@@ -212,7 +217,7 @@ NdYWuo9OFAw|1998|Goo Goo Dolls|Iris
 qSIOp_K5GMw|1998|Brandy & Monica|The Boy Is Mine
 C-u5WLJ9Yk4|1998|Britney Spears|...Baby One More Time
 YlUKcNNmywk|1999|Red Hot Chili Peppers|Californication
-mzJj5-lubeM|1999|Red Hot Chili Peppers|Scar Tissue
+mzJj5-lubeM|1999|Red Hot Chili Peppers|Scar Tissue|n
 4fndeDfaWCg|1999|Backstreet Boys|I Want It That Way
 L_jWHffIx5E|1999|Smash Mouth|All Star
 sQgd6MccwZc|1999|Destiny's Child|Say My Name
@@ -241,7 +246,7 @@ eM213aMKTHg|2009|Lady Antebellum|Need You Now
 sCfdE36OPsU|2009|Edward Maya & Vika Jigulina|Stereo Love
 rYEDA3JcQqw|2010|Adele|Rolling in the Deep
 SR6iYWJxHqs|2010|Bruno Mars|Grenade
-fLexgOxsZu0|2010|Bruno Mars|The Lazy Song
+fLexgOxsZu0|2010|Bruno Mars|The Lazy Song|n
 kn6-c223DUU|2010|B.o.B & Hayley Williams|Airplanes
 8UVNT4wvIGY|2011|Gotye & Kimbra|Somebody That I Used to Know
 Sv6dMFF_yts|2011|Fun. & Janelle Monáe|We Are Young
@@ -345,7 +350,7 @@ AJtDXIazrMo|2015|Ellie Goulding|Love Me Like You Do
 XXYlFuWEuKI|2020|The Weeknd|Save Your Tears
 yzTuBuRdAyA|2015|The Weeknd|The Hills
 L3wKzyIN1yk|2016|Rag'n'Bone Man|Human
-DK_0jXPuIr0|2015|Justin Bieber|What Do You Mean?
+DK_0jXPuIr0|2015|Justin Bieber|What Do You Mean?|n
 YykjpeuMNEk|2015|Coldplay|Hymn for the Weekend
 euCqAq6BRa4|2016|DJ Snake & Justin Bieber|Let Me Love You
 LjhCEhWiKXk|2010|Bruno Mars|Just the Way You Are
@@ -499,13 +504,13 @@ kPBzTxZQG5Q|2002|3 Doors Down|Here Without You
 9EHAo6rEuas|1993|Bryan Adams|Please Forgive Me
 VCLxJd1d84s|2005|The Pussycat Dolls|Buttons
 N6O2ncUKvlg|2010|Nelly|Just a Dream
-gOsM-DYAEhY|2017|Imagine Dragons|Whatever It Takes
+gOsM-DYAEhY|2017|Imagine Dragons|Whatever It Takes|n
 4NRXx6U8ABQ|2019|The Weeknd|Blinding Lights
 aAkMkVFwAoo|1994|Mariah Carey|All I Want for Christmas Is You
 dvgZkm1xWPE|2008|Coldplay|Viva la Vida
 Oextk-If8HQ|2004|Keane|Somewhere Only We Know
 1wYNFfgrXTI|2005|Eminem|When I'm Gone
-CdXesX6mYUE|2011|Pitbull & Chris Brown|International Love
+CdXesX6mYUE|2011|Pitbull & Chris Brown|International Love|n
 iX-QaNzd-0Y|2013|Milky Chance|Stolen Dance
 4m1EFMoRFvY|2008|Beyoncé|Single Ladies
 k0BWlvnBmIE|2012|Katy Perry|Wide Awake
@@ -521,7 +526,7 @@ qMxX-QOV9tI|2011|Jessie J & B.o.B|Price Tag
 EHkozMIXZ8w|2013|Eminem & Rihanna|The Monster
 pbMwTqkKSps|2018|Billie Eilish|when the party's over
 iEe_eraFWWs|2005|The Black Eyed Peas|My Humps
-IdneKLhsWOQ|2014|Taylor Swift|Wildest Dreams
+IdneKLhsWOQ|2014|Taylor Swift|Wildest Dreams|n
 uSD4vsh1zDA|2009|The Black Eyed Peas|I Gotta Feeling
 ViwtNLUqkMY|2003|Beyoncé & Jay-Z|Crazy in Love
 eNvUS-6PTbs|1985|Modern Talking|Cheri Cheri Lady
@@ -552,13 +557,13 @@ Soa3gO7tL-c|2004|Green Day|Boulevard of Broken Dreams
 rywUS-ohqeE|2007|Alicia Keys|No One
 QZXc39hT8t4|1999|Dr. Dre & Snoop Dogg|The Next Episode
 rn_YodiJO6k|1999|Red Hot Chili Peppers|Otherside
--CmadmM5cOk|2014|Taylor Swift|Style
+-CmadmM5cOk|2014|Taylor Swift|Style|n
 RnBT9uUYb1w|2016|Martin Garrix & Bebe Rexha|In the Name of Love
 Wa5B22KAkEk|2011|Snoop Dogg & Wiz Khalifa|Young, Wild & Free
 Rbm6GXllBiw|1987|Guns N' Roses|Paradise City
 Pgmx7z49OEk|2016|Jennifer Lopez|Ain't Your Mama
 U5rLz5AZBIA|2007|Timbaland & Keri Hilson|The Way I Are
-Ri7-vnrJD3k|2011|Adele|Set Fire to the Rain
+Ri7-vnrJD3k|2011|Adele|Set Fire to the Rain|n
 JmcA9LIIXWw|1983|Culture Club|Karma Chameleon
 6ACl8s_tBzE|2014|Calvin Harris & John Newman|Blame
 weRHyjj34ZE|2001|Shakira|Whenever, Wherever
@@ -583,7 +588,7 @@ EHapTeYMwro|2003|Kispál és a Borz|Csillag vagy fecske|hp
 uGB-jQTrAuI|2023|Kispál és a Borz & Krúbi|Beszorult mondat|hp
 vBoJou5Cipk|1997|Kispál és a Borz|Emese|hp
 CCbDueuL294|1991|Pál Utcai Fiúk|A bál|hp
-_VBCRCOIJ04|1992|Tankcsapda|Tudok egy munkát|hp
+_VBCRCOIJ04|1992|Tankcsapda|Tudok egy munkát|hpn
 5zDLGylmIeU|1992|Tankcsapda|Legyen az ördögé|hp
 8Oqd03VAE9Q|1992|Tankcsapda|A legjobb méreg|hp
 kfdHYRuAVvk|1995|Tankcsapda|Egyszerű dal|hp
@@ -606,9 +611,9 @@ yQtBrgEkrVk|2022|Dropkick Murphys|All You Fonies|m
 SnT-pauRLgs|2000|Flogging Molly|Salty Dog|m
 j2G6ADIRFhI|2021|The Rumjacks|Hestia|m
 UJdReC8QOhc|2021|The Rumjacks|Sainted Millions|m
-cOolhUejG6Y|2021|The Rumjacks|Light in My Shadow|m
-bkWMhj2A9t8|2021|The Rumjacks|Naysayers|m
-HQNUfmT7BRw|2021|The Rumjacks|Athens to the North|m
+cOolhUejG6Y|2021|The Rumjacks|Light in My Shadow|mn
+bkWMhj2A9t8|2021|The Rumjacks|Naysayers|mn
+HQNUfmT7BRw|2021|The Rumjacks|Athens to the North|mn
 UgPMJhPunL0|2025|The Rumjacks & Dropkick Murphys|Cold Like This|m
 kHe0goJ5eVk|2014|The Interrupters|Take Back the Power|m
 yjKm8SNoA5Y|2017|Paddy and the Rats|The Way We Wanna Go|m
@@ -632,11 +637,13 @@ BQgaTfFE-v8|1994|Napalm Death|Twist the Knife (Slowly)|m
 UTgFvOlBLJ8|1987|Napalm Death|Instinct of Survival|m
 Jp1YSf_5mr8|2013|Suffocation|As Grace Descends|m
 WfrflYzwPFA|2017|Obituary|Brave|m
-S8aAWkpqMSI|2006|Dissection|Xeper-I-Set|m`.split('\n').map(l=>{const [id,y,a,t,h]=l.split('|');return{id,y:+y,a,t,h:/h/.test(h),m:/m/.test(h),p:/[mp]/.test(h)}}); // jelölés: h = magyar, p = Bálint listájáról, m = csak az ő listáján
+S8aAWkpqMSI|2006|Dissection|Xeper-I-Set|m`.split('\n').map(l=>{const [id,y,a,t,h='']=l.split('|');return{id,y:+y,a,t,h:/h/.test(h),m:/m/.test(h),p:/[mp]/.test(h),n:/n/.test(h)}}).filter(s=>!s.n); // jelölés: h = magyar, p = Bálint listájáról, m = csak az ő listáján, n = nem játszik (egy albumról legfeljebb 2 dal)
 const $=i=>document.getElementById(i),KEY='hanyas-slager-1';
 const DEC=[[1900,1979,'70-es évekig'],[1980,1989,'80-as'],[1990,1999,'90-es'],[2000,2009,'2000-es'],[2010,2019,'2010-es'],[2020,2099,'2020-as']];
+// Arányok: [ettől, eddig, arány]. A Google-táblázat „Arányok" füle felülírja.
+let W=[[1900,1969,1],[1970,1979,2],[1980,1989,3],[1990,1999,4],[2000,2009,4],[2010,2019,4],[2020,2099,2]],KEEP=null;
 let note='',over=false,from=0,on=false,tipEnd=0,tipLen=0,nextEnd=0,lim=0,pl=null,ready=false,fails=0,timer=0;
-let S={used:[],seen:[],cur:null,next:null,phase:'start',lang:'all',dec:[0,1,2,3,4,5],own:[],draft:{},app:'ytm',rnd:true,sec:0,ans:15,deck:0,auto:0,n:0,tiers:[[0,3],[2,2],[5,1]],sp:0,room:'',t:0,nt:0};
+let S={used:[],seen:[],cur:null,next:null,phase:'start',lang:'all',dec:[0,1,2,3,4,5],own:[],draft:{},app:'ytm',rnd:true,sec:0,ans:15,deck:0,auto:0,n:0,tiers:[[0,3],[2,2],[5,1]],sp:0,room:'',t:0,nt:0,sheet:''};
 const boot=d=>{
   try{const o=d&&d.phase?d:JSON.parse(localStorage.getItem(KEY));if(o){S={...S,...o};if(o.n==null)S.n=S.used.length;if(!o.seen)S.seen=[...S.used]}}catch(e){}
   for(const i of ['f-link','f-art','f-tit','f-year'])$(i).value=S.draft[i]||'';
@@ -645,26 +652,30 @@ const boot=d=>{
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const full=()=>S.deck>0&&S.n>=S.deck; // n = a pakliból már lejátszott lapok, kihagyott és hibás dal nélkül
 const all=()=>[...DATA,...S.own];
-const find=id=>all().find(s=>s.id===id);
+const find=id=>all().find(s=>s.id===id)||(KEEP&&KEEP.id===id?KEEP:undefined);
 const fits=s=>(S.lang==='mix'||(S.lang==='own'?s.own||s.p:!s.m&&(S.lang==='all'||(S.lang==='hu'?s.h:!s.h&&!s.own))))&&S.dec.some(i=>s.y>=DEC[i][0]&&s.y<=DEC[i][1]);
-const left=()=>all().filter(s=>fits(s)&&!S.used.includes(s.id)&&!S.seen.includes(s.id));
-// seen = korábbi játékokban is szólt dalok. Csak akkor jöhetnek újra, ha a válogatásból már minden szólt.
-const again=()=>{if(left().length)return;const f=all().filter(s=>fits(s)&&!S.used.includes(s.id)).map(s=>s.id);S.seen=S.seen.filter(i=>!f.includes(i))};
-// Súlyozott sorsolás: a sok dalos évek gyakoribbak, de nem nyomják el a régieket.
-const prep=()=>{again();const l=left();if(l.some(s=>s.id===S.next)){if(!S.nt)roll();return}roll();
-  const ys=[...new Set(l.map(s=>s.y))],w=ys.map(y=>Math.sqrt(l.filter(s=>s.y===y).length)),y=ys[(q=>{const i=w.findIndex(x=>(q-=x)<0);return i<0?0:i})(Math.random()*w.reduce((a,b)=>a+b,0))],c=l.filter(s=>s.y===y);
-  S.next=c.length?c[Math.random()*c.length|0].id:null};
+const avail=()=>all().filter(s=>fits(s)&&!S.used.includes(s.id));
+const left=()=>avail().filter(s=>!S.seen.includes(s.id));
+const pick=(l,f)=>{const w=l.map(f);let q=Math.random()*w.reduce((a,b)=>a+b,0);const i=w.findIndex(x=>(q-=x)<0);return l[i<0?0:i]};
+// Először évtizedet sorsol az arányok szerint, aztán évet, végül dalt. A seen a korábbi játékokban szólt dalokat őrzi, a legrégebbivel az elején:
+// ha egy évtizedből már minden szólt, onnan a legrégebben hallott dalok térnek vissza.
+const prep=()=>{const l=avail();if(l.some(s=>s.id===S.next)){if(!S.nt)roll();return}roll();if(!l.length){S.next=null;return}
+  const g=W.map(w=>({w:w[2],l:l.filter(s=>s.y>=w[0]&&s.y<=w[1])})).filter(x=>x.w>0&&x.l.length),d=g.length?pick(g,x=>x.w).l:l;
+  let c=d.filter(s=>!S.seen.includes(s.id));
+  if(!c.length)c=d.sort((a,b)=>S.seen.indexOf(a.id)-S.seen.indexOf(b.id)).slice(0,Math.ceil(d.length/2));
+  const y=pick([...new Set(c.map(s=>s.y))],y=>Math.sqrt(c.filter(s=>s.y===y).length)),e=c.filter(s=>s.y===y);
+  S.next=e[Math.random()*e.length|0].id};
 // t = kezdőpont másodpercben; a pakli legrövidebb dala 2:15, ezért 20 és 90 mp között sorsolunk.
 const roll=()=>S.nt=20+Math.floor(Math.random()*71);
 const draw=()=>{
-  const g=S.phase==='guess',r=S.phase==='show',c=find(S.cur),n=left().length;
+  const g=S.phase==='guess',r=S.phase==='show',c=find(S.cur),n=left().length,a=avail().length;
   $('disc').className='disc'+(g?' spin':r?' show':'');
   $('yr').textContent=r&&c?c.y:'?';
   $('who').replaceChildren();
   if(r&&c){const b=document.createElement('b');b.textContent=c.t;$('who').append(b,c.a)}
-  else $('who').textContent=g?note||(S.room?'Írjátok be a tippeteket a telefonotokon.':'Írjátok le a tippeteket, aztán nézzétek meg az évet.'):n?(S.room?'Mindenki belépett? Indulhat a zene.':'Papír, toll kézben? Indulhat a zene.'):'';
+  else $('who').textContent=g?note||(S.room?'Írjátok be a tippeteket a telefonotokon.':'Írjátok le a tippeteket, aztán nézzétek meg az évet.'):a?(S.room?'Mindenki belépett? Indulhat a zene.':'Papír, toll kézben? Indulhat a zene.'):'';
   if(full()&&!g){const p=document.createElement('p');p.style.margin='6px 0 0';p.textContent=S.room?'Vége a paklinak!':'Vége a paklinak, összesíthetitek a pontokat!';$('who').append(p)}
-  else if(!n&&!g)$('who').append(' Elfogytak a dalok ebből a válogatásból. Kezdjetek új játékot, vagy válasszatok több évtizedet.');
+  else if(!a&&!g)$('who').append(' Elfogytak a dalok ebből a válogatásból. Kezdjetek új játékot, vagy válasszatok több évtizedet.');
   $('reveal').hidden=!g;$('pause').hidden=$('skip').hidden=!g;$('whole').hidden=!(lim&&c&&(g||r));
   $('play').hidden=g||!S.next||full();$('hold').hidden=!nextEnd;$('play').textContent=r?'Következő sláger':'Sláger indítása';
   $('count').textContent=S.deck?`${S.n} / ${S.deck} dal`:S.n?S.n+'. dal':'';
@@ -732,7 +743,7 @@ const start=card=>{
   nextEnd=0;
   if(!ready){S.phase='start';draw();$('who').textContent='A lejátszó még töltődik. Ellenőrizd az internetet, és próbáld újra.';return}
   const id=S.next;if(!id)return upd();
-  S.cur=id;S.t=S.nt;S.used.push(id);if(!S.seen.includes(id))S.seen.push(id);if(card)S.n++;S.phase='guess';S.next=null;note='';upd();
+  S.cur=id;S.t=S.nt;S.used.push(id);S.seen=S.seen.filter(i=>i!==id);S.seen.push(id);if(card)S.n++;S.phase='guess';S.next=null;note='';upd();
   $('pause').textContent='Szünet';
   over=on=false;tipEnd=0;lim=S.sec;from=S.rnd?Math.max(0,Math.min(S.t,130-S.sec)):0;draw();
   net.round();
@@ -770,6 +781,43 @@ $('f').onsubmit=e=>{e.preventDefault();
   if(!(y>=1900&&y<=new Date().getFullYear()))return say('Az évet négy számjeggyel add meg, például 1987.');
   if(find(m[1]))return say('Ez a dal már benne van.');
   S.own.push({id:m[1],y,a,t,own:true});S.draft={};$('f').reset();upd();say('Hozzáadva.')};
+
+// ---- Dalok Google-táblázatból ----
+// A táblázatnak „Bárki, aki rendelkezik a linkkel: Megtekintő" megosztás kell. Ide írva minden eszközön ez a táblázat él.
+const SHEET='',TAB='hanyas-slager-tabla',BASE=DATA,BW=W;
+const gid=v=>{const m=String(v||'').match(/\/d\/([\w-]{20,})/)||String(v||'').match(/^([\w-]{20,})$/);return m?m[1]:''};
+const norm=x=>String(x??'').trim().toLowerCase();
+let gn=0;
+const tab=(id,name)=>new Promise((ok,no)=>{const f='slagerTabla'+ ++gn,s=document.createElement('script'),end=()=>{clearTimeout(t);delete window[f];s.remove()},t=setTimeout(()=>{end();no(new Error('net'))},12000);
+  window[f]=r=>{end();if(!r||r.status==='error')return no(new Error('tab'));
+    const k=r.table.cols.map(c=>norm(c.label));ok(r.table.rows.map(w=>Object.fromEntries(k.map((n,i)=>{const c=w.c[i];return[n,c?c.v??c.f??'':'']}))))};
+  s.onerror=()=>{end();no(new Error('net'))};s.onload=()=>{if(window[f]){end();no(new Error('net'))}}; // bejelentkező lap jött adat helyett
+  s.src=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=responseHandler:${f}&headers=1&sheet=${encodeURIComponent(name)}&_=${Date.now()}`;document.head.append(s)});
+const read=(rows,arr)=>{const d=[],bad=[],ids=new Set();
+  if(!rows.length||!('link' in rows[0])||!('előadó' in rows[0]))throw new Error('head');
+  rows.forEach((o,i)=>{const a=String(o['előadó']).trim(),t=String(o['cím']).trim(),l=String(o.link).trim(),y=+o['év'];
+    if(!a&&!t&&!l)return;if(['nem','false','n'].includes(norm(o['játszik'])))return;
+    const m=l.match(/(?:[?&]v=|youtu\.be\/|^)([\w-]{11})(?![\w-])/),e=!m?'hibás link':!(y>=1900&&y<=new Date().getFullYear()+1)?'hibás év':!a||!t?'hiányzó előadó vagy cím':ids.has(m[1])?'ez a link már szerepel':'';
+    if(e)return bad.push(`${i+2}. sor${a||t?` (${[a,t].filter(Boolean).join(': ')})`:''}: ${e}`);
+    const g=norm(o.lista);ids.add(m[1]);d.push({id:m[1],y,a,t,h:['igen','true','i'].includes(norm(o.magyar)),m:g.startsWith('csak'),p:g.includes('saj')})});
+  const w=arr.filter(o=>+o.ettől&&+o.eddig&&o.arány!=='').map(o=>[+o.ettől,+o.eddig,Math.max(0,+o.arány||0)]);
+  if(!d.length)throw new Error('none');return{d,bad,w}};
+const apply=x=>{if(S.phase!=='start'&&S.cur)KEEP=find(S.cur);DATA=x?x.d:BASE;W=x&&x.w.length?x.w:BW;S.next=null};
+const said=x=>$('sh-t').textContent=x;
+const cached=()=>{try{const c=JSON.parse(localStorage.getItem(TAB));return c&&c.id===gid(S.sheet||SHEET)?c:null}catch(e){return null}};
+const info=(x,w)=>`${w}: ${x.d.length} dal.`+(x.bad.length?` Kimaradt ${x.bad.length} hibás sor: ${x.bad.slice(0,5).join('; ')}${x.bad.length>5?' …':''}.`:'');
+const sync=async()=>{const src=S.sheet||SHEET,id=gid(src);
+  if(!src){apply(null);upd();return said('Most a beépített lista szól.')}
+  if(!id)return said('Ez nem egy Google-táblázat linkje.');
+  said('Táblázat betöltése…');
+  try{const rows=await tab(id,'Dalok');let arr=[];try{arr=await tab(id,'Arányok')}catch(e){}
+    if(id!==gid(S.sheet||SHEET))return;const x={id,...read(rows,arr)};apply(x);try{localStorage.setItem(TAB,JSON.stringify(x))}catch(e){}upd();said(info(x,'Betöltve'))}
+  catch(e){const c=cached(),why={head:'A „Dalok” fülön nem találom az Előadó és a Link oszlopot.',none:'A „Dalok” fülön egy játszható dal sincs.',tab:'A táblázat nem olvasható. Állítsd a megosztást erre: Bárki, aki rendelkezik a linkkel.'}[e.message]||'Nem sikerült elérni a táblázatot. Ellenőrizd az internetet, és hogy a megosztás ez-e: Bárki, aki rendelkezik a linkkel.';
+    if(!c&&DATA!==BASE){apply(null);upd()}
+    said(why+(c?' Addig a legutóbb betöltött lista szól.':' Addig a beépített lista szól.'))}};
+$('sh').oninput=e=>{const v=e.target.value.trim();if(v&&!gid(v))return;S.sheet=v;save();sync()}; // beillesztéskor rögtön tölt
+$('sh-b').onclick=()=>{S.sheet=$('sh').value.trim();save();sync()};
+const sheet=()=>{$('sh').value=S.sheet||SHEET;const c=cached();if(c){apply(c);upd()}sync()};
 
 // ---- Közös játék (Firebase Realtime Database) ----
 const FB={apiKey:'AIzaSyAHFMcf-jI2UCQzzY07WEGWHQkdLNdDIZU',authDomain:'slagegyar.firebaseapp.com',databaseURL:'https://slagegyar-default-rtdb.europe-west1.firebasedatabase.app',projectId:'slagegyar',appId:'1:1045394765028:web:d6a17098d57345f06fa8f1'};
@@ -900,7 +948,7 @@ $('g-tip').onsubmit=async e=>{e.preventDefault();const y=+$('g-y').value,c=gk;
 if(guest){
   document.body.classList.add('g');$('g-code').value=par.get('szoba')||'';try{$('g-nick').value=localStorage.getItem('hanyas-nev')||''}catch(e){}
   setInterval(()=>{if(T.phase==='tip'&&T.end&&!mine)$('g-txt').textContent=`Még ${Math.max(0,Math.ceil((T.end-now())/1000))} másodperc`},250);
-}else{boot();lib('https://www.youtube.com/iframe_api').catch(()=>{});$('play').addEventListener('click',awake,{once:true});if(S.room)host.back();host.draw()}
+}else{boot();sheet();lib('https://www.youtube.com/iframe_api').catch(()=>{});$('play').addEventListener('click',awake,{once:true});if(S.room)host.back();host.draw()}
 }
 </script>
 </body></html>
