@@ -366,7 +366,7 @@ const upd=()=>{prep();save();draw()};
 // Figyeli, hogy letelt-e a beállított idő. A lejátszó valódi pozícióját nézi, így a töltés nem számít bele.
 const end=()=>{over=true;$('pause').textContent='Részlet újra';if(S.phase!=='guess')return;
   if(S.ans){tipLen=S.ans;tipEnd=Date.now()+tipLen*1000}
-  tell(S.room?'Vége a zenének. Küldjétek el a tippeteket.':'Vége a zenének. Írjátok le a tippeteket.');net.tip()};
+  tell(S.room?'Vége a zenének. Küldjétek el a tippeteket.':'Vége a zenének. Írjátok le a tippeteket.');net.tip();host.all()};
 const reveal=()=>{if(S.phase!=='guess')return;tipEnd=0;S.phase='show';upd();net.publish(find(S.cur));if(S.auto&&S.next&&!full()){nextLen=S.auto;nextEnd=Date.now()+nextLen*1000;draw()}};
 let nextLen=1;
 const clock=(l,left,len)=>{$('clock').className='clock'+(l?' on':'')+(tipEnd||nextEnd?' tip':'');if(!l)return;
@@ -488,7 +488,7 @@ const host={
     room.child('res').on('value',s=>{R=s.val()||{};host.draw()},bad)},
   async close(){const q=room;if(q){q.child('players').off();q.child('res').off();tipRef&&tipRef.off();room=null;await q.remove().catch(()=>{})}
     S.room='';P={};R={};tips={};save();draw();host.draw()},
-  all(){const o=Object.keys(P).filter(u=>P[u].on);if(S.phase==='guess'&&begun&&o.length&&o.every(u=>tips[u]))reveal()},
+  all(){const o=Object.keys(P).filter(u=>P[u].on);if(S.phase==='guess'&&begun&&over&&o.length&&o.every(u=>tips[u]))reveal()},
   draw(){
     const r=S.room&&room,names=b=>Object.entries(P).map(([u,p])=>el('span',p.name,(b&&tips[u]?'ok':'')+(p.on?'':' off')));
     $('n-room').hidden=$('n-close').hidden=!r;$('n-go').textContent=r?'Kész, játsszunk':'Szoba nyitása';
