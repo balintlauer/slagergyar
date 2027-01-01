@@ -20,7 +20,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 main{overflow:clip;min-height:100svh;display:flex;flex-direction:column;gap:16px;text-align:center}
 header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;text-align:left}
 h1{font-size:26px}
-.disc{width:min(100%,42svh,400px);aspect-ratio:1;margin:auto;position:relative;border-radius:50%;box-shadow:10px 14px 0 #c9430a}
+.disc{width:min(100%,38svh,400px);aspect-ratio:1;margin:auto;position:relative;border-radius:50%;box-shadow:10px 14px 0 #c9430a}
 .wax{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,#fff0 0 8%,#ffffff2e 12%,#fff0 18% 50%,#ffffff2e 62%,#fff0 70%),repeating-radial-gradient(circle,#25101f 0 4px,#3c2034 5px 6px)}
 .spin .wax{animation:s 3s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
 .lab{position:absolute;inset:23%;border-radius:50%;background:var(--pale);display:grid;place-items:center}
@@ -28,7 +28,7 @@ h1{font-size:26px}
 .show .lab{background:#fff;inset:17%}
 #who{min-height:78px}#who b{display:block;font-size:23px;line-height:1.2}
 .acts{display:grid;gap:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.row{display:flex;gap:8px}.row button{flex:1;padding:8px;line-height:1.15}
+.row{display:flex;gap:8px}.row:not(:has(button:not([hidden]))){display:none}.row button{flex:1;padding:8px;line-height:1.15}
 .main{background:var(--teal);color:#fff;min-height:68px;font-size:21px}
 .soft{background:#ffb37f;color:var(--ink);font-size:16px;min-height:48px}
 </style>
@@ -56,8 +56,7 @@ h1{font-size:26px}
 <button class="main" id="reveal" hidden>Mutasd az évet</button>
 <button class="main" id="play">Sláger indítása</button>
 <div class="row"><button class="soft" id="pause">Szünet</button><button class="soft" id="skip">Dal kihagyása</button><button class="soft" id="whole" hidden>Teljes dal</button><button class="soft" id="hold" hidden>Várj a következővel</button></div>
-<div class="two"><button class="soft" id="new">Új játék</button><button class="soft" id="set">Beállítások</button></div>
-<button class="soft" id="net">Közös játék telefonokkal</button>
+<div class="row"><button class="soft" id="new">Új játék</button><button class="soft" id="net">Közös játék</button><button class="soft" id="set">Beállítások</button></div>
 </div>
 </main>
 <style>
@@ -73,6 +72,10 @@ h1{font-size:26px}
 <form id="g-tip" hidden><label>Melyik évben jelent meg?<input id="g-y" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="????"></label><button class="main">Tipp elküldése</button></form>
 <p id="g-msg" role="status" style="margin:0;font-weight:600"></p><div id="g-tab"></div></div>
 <style>
+@media(min-width:860px){
+main{max-width:1080px;display:grid;grid-template:"h h" auto "c c" auto "d w" auto "d b" auto "d l" 1fr / minmax(0,1fr) minmax(0,1.1fr);gap:10px 44px;padding:16px 28px}
+main header{grid-area:h}#clock{grid-area:c}#who{grid-area:w;align-self:end;min-height:78px;display:grid;align-content:center}#live{grid-area:l}.acts{grid-area:b;align-self:start}
+.disc{grid-area:d;align-self:start;margin:0 auto;width:min(100%,64svh,480px)}.yr{font-size:clamp(44px,9svh,84px)}.main{min-height:56px}.soft{min-height:44px}.tb td{padding:5px 8px}}
 dialog{border:0;border-radius:22px;padding:22px;width:min(92vw,440px);background:var(--pale);color:var(--ink)}dialog::backdrop{background:#25101fb3}
 .num{display:flex;align-items:center;gap:8px}.num input{width:90px;min-height:44px;padding:8px 10px;border:2px solid var(--teal);border-radius:12px;font:600 17px Outfit,system-ui,sans-serif;background:#fff;color:var(--ink)}
 dialog h2{font-size:24px;margin-bottom:16px}dialog h3{font-size:17px;margin:14px 0 8px}
@@ -90,6 +93,12 @@ dialog h2{font-size:24px;margin-bottom:16px}dialog h3{font-size:17px;margin:14px
 #nd p{margin:0 0 10px}#qr{width:min(100%,250px);margin:0 auto 10px;background:#fff;border-radius:14px;padding:10px}#qr:empty{display:none}#qr svg{display:block;width:100%;height:auto}
 .code{font:400 46px/1 "Dela Gothic One",Outfit,sans-serif;text-align:center;letter-spacing:.06em}#n-url{overflow-wrap:anywhere;text-align:center;font-size:15px}#nd button{margin-top:8px}#nd a{color:var(--ink)}
 </style>
+<dialog id="newd" aria-labelledby="newd-t"><h2 id="newd-t">Új játék</h2>
+<p id="newd-p" style="margin:0 0 12px"></p>
+<div class="acts"><button class="main" id="new-room">Közös játék új szobában</button>
+<button class="main" id="new-same">Közös játék ugyanebben a szobában</button>
+<button class="main" id="new-paper">Papíros játék</button>
+<button class="soft" id="new-x">Mégse</button></div></dialog>
 <dialog id="nd" aria-labelledby="nd-t"><h2 id="nd-t">Közös játék</h2>
 <p id="n-msg" role="status"></p>
 <div id="n-room" hidden><div id="qr"></div><p class="code" id="n-code"></p><p id="n-url"></p><div class="names" id="n-list"></div></div>
@@ -343,7 +352,7 @@ setInterval(()=>{
   const now=ready&&on?pl.getCurrentTime():from,rest=ready&&on?pl.getDuration()-from:0,len=lim&&rest>0?Math.min(lim,rest):lim||rest,left=from+len-now;
   if(ready&&on&&!over&&lim&&S.cur&&pl.getPlayerState()===1&&left<=0){end();pl.pauseVideo()}
   if(tipEnd&&Date.now()>=tipEnd)reveal();
-  if(nextEnd&&($('dlg').open||$('nd').open))nextEnd+=200; // nyitott beállításoknál nem indul új dal
+  if(nextEnd&&($('dlg').open||$('nd').open||$('newd').open))nextEnd+=200; // nyitott beállításoknál nem indul új dal
   if(nextEnd&&Date.now()>=nextEnd){fails=0;start(true);return}
   if(nextEnd)clock('Következő sláger',(nextEnd-Date.now())/1000,nextLen);
   else if(S.phase!=='guess')clock('');
@@ -379,10 +388,13 @@ $('pause').onclick=()=>{if(!ready)return;if(over){over=false;pl.seekTo(from,true
 $('reveal').onclick=()=>reveal();
 $('hold').onclick=()=>{nextEnd=0;draw()};
 $('skip').onclick=()=>{S.n=Math.max(0,S.n-1);tipEnd=0;if(ready)pl.stopVideo();clearTimeout(timer);S.cur=null;S.phase='start';upd();net.wait()};
-const calm=()=>{$('new').textContent='Új játék';clearTimeout(sure);sure=0};let sure=0;
-$('new').onclick=()=>{
-  if(S.used.length&&!sure&&!full()){$('new').textContent='Biztosan újrakezded?';sure=setTimeout(calm,4000);return}
-  calm();tipEnd=nextEnd=0;S.n=0;if(ready)pl.stopVideo();clearTimeout(timer);note='';S.used=[];S.cur=null;S.next=null;S.phase='start';upd();net.reset()};
+const fresh=()=>{$('newd').close();tipEnd=nextEnd=0;S.n=0;if(ready)pl.stopVideo();clearTimeout(timer);note='';S.used=[];S.cur=null;S.next=null;S.phase='start';upd()};
+$('new').onclick=()=>{$('new-same').hidden=!(S.room&&room);
+  $('newd-p').textContent=S.used.length?'A mostani állás törlődik, és a dalok újra, véletlen sorrendben jönnek.':'Válasszatok játékmódot.';$('newd').showModal()};
+$('new-x').onclick=()=>$('newd').close();
+$('new-same').onclick=()=>{fresh();net.reset();$('nd').showModal()};
+$('new-paper').onclick=()=>{fresh();if(S.room)host.close()};
+$('new-room').onclick=async()=>{fresh();$('nd').showModal();if(S.room)await host.close();host.open()};
 $('set').onclick=()=>$('dlg').showModal();
 $('done').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
@@ -421,8 +433,7 @@ const table=(cap,head,rows)=>{const t=el('table',null,'tb');if(cap)t.append(el('
 // Összesítés: pont, majd a beküldött tippek száma, végül a kevesebb idő dönt.
 const rank=()=>Object.entries(P).map(([id,p])=>{const z={id,name:p.name,p:0,ms:0,n:0,hit:0,d:0};
   for(const q of Object.values(R)){const g=q.g&&q.g[id];if(g){z.p+=g.p;z.ms+=g.ms;z.n++;const d=Math.abs(g.y-q.y);z.d+=d;if(!d)z.hit++}}return z}).sort((a,b)=>b.p-a.p||b.n-a.n||a.ms-b.ms);
-const last=q=>table(null,['Játékos','Tipp','Másodperc','Pont'],Object.entries(P).map(([id,p])=>({id,name:p.name,g:q.g&&q.g[id]})).sort((a,b)=>(b.g?b.g.p+1:0)-(a.g?a.g.p+1:0)||(a.g&&b.g?a.g.ms-b.g.ms:0)).map(x=>({id:x.id,c:x.g?[x.name,x.g.y,sec(x.g.ms),x.g.p?'+'+x.g.p:'0']:[x.name,'–','–','0']})));
-const standing=()=>table('Állás',['Játékos','Pont'],rank().map((z,i)=>({id:z.id,c:[`${i+1}. ${z.name}`,z.p]})));
+const last=q=>table(null,['Játékos','Tipp','Mp','Pont','Összesen'],rank().map((z,i)=>{const g=q.g&&q.g[z.id];return{id:z.id,c:[`${i+1}. ${z.name}`,g?g.y:'–',g?sec(g.ms):'–',g&&g.p?'+'+g.p:'0',z.p]}}));
 const stats=()=>{const a=rank(),box=el('div'),w=a.filter(z=>z.n);
   box.append(table('Végeredmény',['Játékos','Telitalálat','Átl. eltérés','Átl. mp','Pont'],a.map((z,i)=>({id:z.id,c:[`${i+1}. ${z.name}`,z.hit,z.n?(z.d/z.n).toFixed(1).replace('.',',')+' év':'–',z.n?sec(z.ms/z.n):'–',z.p]}))));
   if(w.length>1){const b=(f)=>w.reduce((x,y)=>f(y)<f(x)?y:x).name;box.append(el('p',`Legpontosabb: ${b(z=>z.d/z.n)}. Leggyorsabb: ${b(z=>z.ms/z.n)}.`))}return box};
@@ -457,7 +468,7 @@ const host={
   draw(){
     const r=S.room&&room,names=b=>Object.entries(P).map(([u,p])=>el('span',p.name,(b&&tips[u]?'ok':'')+(p.on?'':' off')));
     $('n-room').hidden=$('n-close').hidden=!r;$('n-go').textContent=r?'Kész, játsszunk':'Szoba nyitása';
-    $('net').textContent=r?`Szoba: ${S.room} (${Object.keys(P).length} játékos)`:'Közös játék telefonokkal';
+    $('net').textContent=r?`Szoba: ${S.room} (${Object.keys(P).length} fő)`:'Közös játék';
     if(!r){$('live').replaceChildren();if(!$('n-msg').textContent)$('n-msg').textContent='A zene ezen a készüléken szól, a többiek a saját telefonjukon tippelnek.';return}
     if($('qr').dataset.c!==S.room){$('qr').dataset.c=S.room;$('qr').replaceChildren();
       (window.qrcode?Promise.resolve():lib('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js')).then(()=>{const q=qrcode(0,'M');q.addData(host.url());q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:2})}).catch(()=>{})}
@@ -465,7 +476,7 @@ const host={
     $('n-list').replaceChildren(...(Object.keys(P).length?names():[el('p','Még senki nem lépett be.')]));
     const q=R[k],L=$('live'),done=full()||!S.next;
     if(S.phase==='guess'){const d=el('div',null,'names');d.append(...names(true));L.replaceChildren(el('p',`${Object.keys(tips).length} / ${Object.keys(P).length} tipp érkezett`),d)}
-    else if(S.phase==='show'&&q)L.replaceChildren(last(q),done?stats():standing());
+    else if(S.phase==='show'&&q)L.replaceChildren(...(done?[stats()]:[]),last(q));
     else{const d=el('div',null,'names');d.append(...names());L.replaceChildren(d)}}};
 const net={
   round(){if(!room)return;k='r'+Date.now();begun=false;tips={};tipRef&&tipRef.off();tipRef=room.child('tips/'+k);
@@ -494,11 +505,12 @@ const join=async(code,name)=>{
   try{await connect();const q=db.ref('rooms/'+code);
     if(!(await q.child('host').get()).exists())return $('g-msg').textContent='Nincs ilyen szoba. Nézd meg újra a kódot.';
     const me=q.child('players/'+uid);
-    db.ref('.info/connected').on('value',s=>{if(s.val()){me.child('on').onDisconnect().set(false);me.set({name,on:true}).catch(()=>{})}});
+    db.ref('.info/connected').off();db.ref('.info/connected').on('value',s=>{if(s.val()&&!me.left){me.child('on').onDisconnect().set(false);me.set({name,on:true}).catch(()=>{})}});
     await me.set({name,on:true});G=q;try{localStorage.setItem('hanyas-nev',name)}catch(e){}
     $('g-msg').textContent='';$('g-name').textContent=name;
     q.child('players').on('value',s=>{P=s.val()||{};gdraw()});q.child('res').on('value',s=>{R=s.val()||{};gdraw()});
-    q.child('state').on('value',async s=>{T=s.val()||{phase:'gone'};
+    q.child('state').on('value',async s=>{if(!s.exists()&&G!==q)return;T=s.val()||{phase:'gone'};
+      if(T.phase==='gone'){me.left=true;me.child('on').onDisconnect().cancel();['players','res','state'].forEach(x=>q.child(x).off());G=null;gk='';mine=null;P={};R={};$('g-code').value='';$('g-tab').replaceChildren();$('g-name').textContent=$('g-n').textContent='';gdraw();$('g-msg').textContent='Ez a szoba bezárt. Ha új játék indul, olvasd be az új QR-kódot, vagy írd be az új szobakódot.';return}
       if(T.k!==gk){gk=T.k;mine=null;$('g-y').value='';$('g-msg').textContent='';if(gk){const c=gk,v=(await q.child('tips/'+c+'/'+uid).get().catch(()=>null))?.val();if(c===gk&&v)mine=v.y}}
       gdraw()});
   }catch(e){$('g-msg').textContent=why(e)}};
@@ -508,7 +520,6 @@ const gdraw=()=>{
   $('g-n').textContent=T.n?T.deck?`${T.n} / ${T.deck} dal`:T.n+'. dal':'';
   let b='',x='';
   if(show){const m=q.g&&q.g[uid],d=m&&Math.abs(m.y-q.y);b=String(q.y);x=`${q.t}\n${q.a}\n`+(m?(d?`${d} évet tévedtél`:'Telitalálat!')+`, ${sec(m.ms)} mp alatt. ${m.p?'+'+m.p:'0'} pont`:'Erre a dalra nem tippeltél.')}
-  else if(p==='gone'){b='Vége a játéknak';x='A játékvezető bezárta a szobát.'}
   else if(mine){b=String(mine);x='Elküldtük a tipped. Várjuk a többieket.'}
   else if(p==='play')b='Szól a zene!';
   else if(p==='tip')b='Tippelj!';
@@ -516,7 +527,7 @@ const gdraw=()=>{
   else if(p==='load')b='Figyelj!';
   else{b='Bent vagy!';x='Mindjárt indul a következő sláger.'}
   $('g-big').textContent=b;$('g-txt').textContent=x;
-  $('g-tab').replaceChildren(...(show?[last(q),p==='end'?stats():standing()]:[]))};
+  $('g-tab').replaceChildren(...(show?[...(p==='end'?[stats()]:[]),last(q)]:[]))};
 $('g-join').onsubmit=e=>{e.preventDefault();const c=$('g-code').value.trim(),n=$('g-nick').value.trim();
   if(!/^\d{4}$/.test(c))return $('g-msg').textContent='A szobakód négy számjegy.';if(!n)return $('g-msg').textContent='Írj be egy becenevet.';awake();join(c,n)};
 $('g-tip').onsubmit=async e=>{e.preventDefault();const y=+$('g-y').value,c=gk;
