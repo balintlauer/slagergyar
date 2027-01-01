@@ -94,9 +94,10 @@ dialog h2{font-size:24px;margin-bottom:16px}dialog h3{font-size:17px;margin:14px
 <label class="num tier" style="margin-top:12px"><span style="white-space:normal">Gyorsasági pluszpont, legfeljebb</span><input id="sp" type="number" inputmode="numeric" min="0" max="10000"> pont</label>
 <p id="sp-t" style="margin:6px 0 16px;font-size:15px"></p>
 <h3>Dalok Google-táblázatból</h3>
-<label for="sh" style="font-size:15px">A megosztott táblázat linkje. Üresen hagyva a beépített lista szól.</label>
+<label for="sh" style="font-size:15px">Saját táblázat linkje. Üresen hagyva a játék alaptáblázata szól.</label>
 <div class="num" style="margin:6px 0"><input id="sh" type="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…" style="width:100%;flex:1;min-width:0"></div>
 <button class="soft" id="sh-b" type="button">Táblázat frissítése</button>
+<button class="soft" id="sh-0" type="button" style="margin-top:8px" hidden>Vissza az alaptáblázatra</button>
 <p id="sh-t" role="status" style="margin:8px 0 16px;font-size:15px;min-height:6em"></p>
 <button id="done">Kész</button></dialog>
 <style>
@@ -783,8 +784,8 @@ $('f').onsubmit=e=>{e.preventDefault();
   S.own.push({id:m[1],y,a,t,own:true});S.draft={};$('f').reset();upd();say('Hozzáadva.')};
 
 // ---- Dalok Google-táblázatból ----
-// A táblázatnak „Bárki, aki rendelkezik a linkkel: Megtekintő" megosztás kell. Ide írva minden eszközön ez a táblázat él.
-const SHEET='',TAB='hanyas-slager-tabla',BASE=DATA,BW=W;
+// SHEET = a játék alaptáblázata, S.sheet = a Beállításokban megadott saját táblázat. A táblázatnak „Bárki, aki rendelkezik a linkkel: Megtekintő" megosztás kell. Ha egyik sem érhető el, a fenti DATA lista szól.
+const SHEET='https://docs.google.com/spreadsheets/d/1iovh1Bboq3uMK5F2VRiq_vx6dlzfWGVmF6f4yaUMg7A',TAB='hanyas-slager-tabla',BASE=DATA,BW=W;
 const gid=v=>{const m=String(v||'').match(/\/d\/([\w-]{20,})/)||String(v||'').match(/^([\w-]{20,})$/);return m?m[1]:''};
 const norm=x=>String(x??'').trim().toLowerCase();
 let gn=0;
@@ -804,20 +805,21 @@ const read=(rows,arr)=>{const d=[],bad=[],ids=new Set();
   if(!d.length)throw new Error('none');return{d,bad,w}};
 const apply=x=>{if(S.phase!=='start'&&S.cur)KEEP=find(S.cur);DATA=x?x.d:BASE;W=x&&x.w.length?x.w:BW;S.next=null};
 const said=x=>$('sh-t').textContent=x;
-const cached=()=>{try{const c=JSON.parse(localStorage.getItem(TAB));return c&&c.id===gid(S.sheet||SHEET)?c:null}catch(e){return null}};
+const cached=()=>{try{const id=gid(S.sheet||SHEET),c=JSON.parse(localStorage.getItem(TAB+':'+id));return c&&c.id===id?c:null}catch(e){return null}};
 const info=(x,w)=>`${w}: ${x.d.length} dal.`+(x.bad.length?` Kimaradt ${x.bad.length} hibás sor: ${x.bad.slice(0,5).join('; ')}${x.bad.length>5?' …':''}.`:'');
-const sync=async()=>{const src=S.sheet||SHEET,id=gid(src);
-  if(!src){apply(null);upd();return said('Most a beépített lista szól.')}
+const sync=async()=>{const id=gid(S.sheet||SHEET),my=!!S.sheet;$('sh-0').hidden=!my;
   if(!id)return said('Ez nem egy Google-táblázat linkje.');
   said('Táblázat betöltése…');
   try{const rows=await tab(id,'Dalok');let arr=[];try{arr=await tab(id,'Arányok')}catch(e){}
-    if(id!==gid(S.sheet||SHEET))return;const x={id,...read(rows,arr)};apply(x);try{localStorage.setItem(TAB,JSON.stringify(x))}catch(e){}upd();said(info(x,'Betöltve'))}
+    if(id!==gid(S.sheet||SHEET))return;const x={id,...read(rows,arr)};apply(x);try{localStorage.setItem(TAB+':'+id,JSON.stringify(x))}catch(e){}upd();said(info(x,my?'Saját táblázat':'A játék alaptáblázata'))}
   catch(e){const c=cached(),why={head:'A „Dalok” fülön nem találom az Előadó és a Link oszlopot.',none:'A „Dalok” fülön egy játszható dal sincs.',tab:'A táblázat nem olvasható. Állítsd a megosztást erre: Bárki, aki rendelkezik a linkkel.'}[e.message]||'Nem sikerült elérni a táblázatot. Ellenőrizd az internetet, és hogy a megosztás ez-e: Bárki, aki rendelkezik a linkkel.';
-    if(!c&&DATA!==BASE){apply(null);upd()}
-    said(why+(c?' Addig a legutóbb betöltött lista szól.':' Addig a beépített lista szól.'))}};
-$('sh').oninput=e=>{const v=e.target.value.trim();if(v&&!gid(v))return;S.sheet=v;save();sync()}; // beillesztéskor rögtön tölt
-$('sh-b').onclick=()=>{S.sheet=$('sh').value.trim();save();sync()};
-const sheet=()=>{$('sh').value=S.sheet||SHEET;const c=cached();if(c){apply(c);upd()}sync()};
+    apply(c);upd();
+    said(why+(c?' Addig a legutóbb betöltött lista szól.':' Addig a játékba épített tartaléklista szól.'))}};
+const own=v=>{S.sheet=gid(v)===gid(SHEET)?'':v;if(!S.sheet)$('sh').value='';save();sync()};
+$('sh').oninput=e=>{const v=e.target.value.trim();if(!v||gid(v))own(v)}; // beillesztéskor rögtön tölt
+$('sh-b').onclick=()=>{const v=$('sh').value.trim();if(v&&!gid(v))return said('Ez nem egy Google-táblázat linkje.');own(v)};
+$('sh-0').onclick=()=>own('');
+const sheet=()=>{if(gid(S.sheet)===gid(SHEET))S.sheet='';$('sh').value=S.sheet;const c=cached();if(c){apply(c);upd()}sync()};
 
 // ---- Közös játék (Firebase Realtime Database) ----
 const FB={apiKey:'AIzaSyAHFMcf-jI2UCQzzY07WEGWHQkdLNdDIZU',authDomain:'slagegyar.firebaseapp.com',databaseURL:'https://slagegyar-default-rtdb.europe-west1.firebasedatabase.app',projectId:'slagegyar',appId:'1:1045394765028:web:d6a17098d57345f06fa8f1'};
